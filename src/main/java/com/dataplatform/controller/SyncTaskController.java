@@ -22,10 +22,17 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 同步任务管理控制器
  * 提供同步任务的增删改查、执行、调度等接口
+ * 
+ * 权限说明：
+ * - hasAuthority("ROLE_SUPER_ADMIN"): 超级管理员
+ * - hasAuthority("ROLE_ADMIN"): 管理员
+ * 
+ * 注意：使用 hasAuthority 而非 hasRole，避免前缀混淆问题
  * 
  * @author DataPlatform Team
  */
@@ -49,7 +56,7 @@ public class SyncTaskController {
      */
     @ApiOperation("分页查询任务列表")
     @GetMapping("/page")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Page<SyncTask>> list(
             @ApiParam("页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @ApiParam("每页大小") @RequestParam(defaultValue = "10") Integer pageSize,
@@ -61,8 +68,8 @@ public class SyncTaskController {
         
         LambdaQueryWrapper<SyncTask> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(StrUtil.isNotBlank(taskName), SyncTask::getTaskName, taskName);
-        wrapper.eq(taskStatus != null, SyncTask::getTaskStatus, taskStatus);
-        wrapper.eq(syncType != null, SyncTask::getSyncType, syncType);
+        wrapper.eq(Objects.nonNull(taskStatus), SyncTask::getTaskStatus, taskStatus);
+        wrapper.eq(Objects.nonNull(syncType), SyncTask::getSyncType, syncType);
         wrapper.orderByDesc(SyncTask::getCreateTime);
         
         Page<SyncTask> result = syncTaskMapper.selectPage(page, wrapper);
@@ -75,7 +82,7 @@ public class SyncTaskController {
      */
     @ApiOperation("查询所有任务")
     @GetMapping("/list")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<SyncTask>> listAll() {
         List<SyncTask> list = syncTaskMapper.selectList(
                 new LambdaQueryWrapper<SyncTask>()
@@ -89,7 +96,7 @@ public class SyncTaskController {
      */
     @ApiOperation("查询任务详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<SyncTask> getById(@PathVariable Long id) {
         SyncTask task = syncTaskMapper.selectById(id);
         if (task == null) {
@@ -103,7 +110,7 @@ public class SyncTaskController {
      */
     @ApiOperation("创建任务")
     @PostMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<SyncTask> create(@RequestBody SyncTask task) {
         log.info("创建同步任务: {}", task.getTaskName());
         
@@ -172,7 +179,7 @@ public class SyncTaskController {
      */
     @ApiOperation("更新任务")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<SyncTask> update(@PathVariable Long id, @RequestBody SyncTask task) {
         log.info("更新同步任务: {}", id);
         
@@ -207,7 +214,7 @@ public class SyncTaskController {
      */
     @ApiOperation("删除任务")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Void> delete(@PathVariable Long id) {
         log.info("删除同步任务: {}", id);
         
@@ -235,7 +242,7 @@ public class SyncTaskController {
      */
     @ApiOperation("启用/禁用任务")
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         log.info("更新任务状态: {}, 状态: {}", id, status);
         
@@ -268,7 +275,7 @@ public class SyncTaskController {
      */
     @ApiOperation("立即执行任务")
     @PostMapping("/{id}/execute")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Long> execute(@PathVariable Long id) {
         log.info("立即执行任务: {}", id);
         
@@ -303,7 +310,7 @@ public class SyncTaskController {
      */
     @ApiOperation("暂停任务调度")
     @PostMapping("/{id}/pause")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Void> pause(@PathVariable Long id) {
         log.info("暂停任务: {}", id);
         
@@ -330,7 +337,7 @@ public class SyncTaskController {
      */
     @ApiOperation("恢复任务调度")
     @PostMapping("/{id}/resume")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Void> resume(@PathVariable Long id) {
         log.info("恢复任务: {}", id);
         

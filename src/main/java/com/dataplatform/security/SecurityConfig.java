@@ -29,6 +29,16 @@ import java.io.PrintWriter;
  * - ROLE_ADMIN（管理员）：拥有管理权限，包括数据源管理、任务管理等
  * - ROLE_USER（普通用户）：只能查看和执行自己的任务
  * 
+ * 重要说明：
+ * - 使用 hasAuthority() 而非 hasRole()，避免前缀混淆
+ * - hasRole("ADMIN") 会自动添加 ROLE_ 前缀，变成检查 ROLE_ADMIN
+ * - hasAuthority("ROLE_ADMIN") 直接检查指定字符串，不添加前缀
+ * 
+ * 数据库中角色编码：
+ * - SUPER_ADMIN (UserDetailsServiceImpl 会自动添加 ROLE_ 前缀)
+ * - ADMIN (UserDetailsServiceImpl 会自动添加 ROLE_ 前缀)
+ * - USER (UserDetailsServiceImpl 会自动添加 ROLE_ 前缀)
+ * 
  * @author DataPlatform Team
  */
 @Configuration
@@ -95,19 +105,19 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
             .antMatchers("/health").permitAll()
             
             // 超级管理员权限：用户管理、角色管理
-            .antMatchers("/system/user/**").hasRole("SUPER_ADMIN")
-            .antMatchers("/system/role/**").hasRole("SUPER_ADMIN")
-            .antMatchers("/system/permission/**").hasRole("SUPER_ADMIN")
+            .antMatchers("/system/user/**").hasAuthority("ROLE_SUPER_ADMIN")
+            .antMatchers("/system/role/**").hasAuthority("ROLE_SUPER_ADMIN")
+            .antMatchers("/system/permission/**").hasAuthority("ROLE_SUPER_ADMIN")
             
             // 管理员权限：数据源管理、任务管理、日志查看
-            .antMatchers("/datasource/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
-            .antMatchers("/task/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
-            .antMatchers("/clean-rule/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
-            .antMatchers("/diff/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
+            .antMatchers("/datasource/**").hasAnyAuthority("ROLE_SUPER_ADMIN", "ROLE_ADMIN")
+            .antMatchers("/task/**").hasAnyAuthority("ROLE_SUPER_ADMIN", "ROLE_ADMIN")
+            .antMatchers("/clean-rule/**").hasAnyAuthority("ROLE_SUPER_ADMIN", "ROLE_ADMIN")
+            .antMatchers("/diff/**").hasAnyAuthority("ROLE_SUPER_ADMIN", "ROLE_ADMIN")
             
             // 日志查看：所有登录用户都可以查看自己的日志
             .antMatchers("/log/my").authenticated()
-            .antMatchers("/log/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
+            .antMatchers("/log/**").hasAnyAuthority("ROLE_SUPER_ADMIN", "ROLE_ADMIN")
             
             // 其他所有请求都需要认证
             .anyRequest().authenticated()

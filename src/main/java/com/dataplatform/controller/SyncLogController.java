@@ -14,10 +14,17 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 同步日志控制器
  * 提供同步任务执行日志的查询接口
+ * 
+ * 权限说明：
+ * - hasAuthority("ROLE_SUPER_ADMIN"): 超级管理员
+ * - hasAuthority("ROLE_ADMIN"): 管理员
+ * 
+ * 注意：使用 hasAuthority 而非 hasRole，避免前缀混淆问题
  * 
  * @author DataPlatform Team
  */
@@ -35,7 +42,7 @@ public class SyncLogController {
      */
     @ApiOperation("分页查询日志列表")
     @GetMapping("/page")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Page<SyncTaskLog>> list(
             @ApiParam("页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @ApiParam("每页大小") @RequestParam(defaultValue = "10") Integer pageSize,
@@ -46,9 +53,9 @@ public class SyncLogController {
         Page<SyncTaskLog> page = new Page<>(pageNum, pageSize);
         
         LambdaQueryWrapper<SyncTaskLog> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(taskId != null, SyncTaskLog::getTaskId, taskId);
-        wrapper.eq(executeStatus != null, SyncTaskLog::getExecuteStatus, executeStatus);
-        wrapper.eq(triggerType != null, SyncTaskLog::getTriggerType, triggerType);
+        wrapper.eq(Objects.nonNull(taskId), SyncTaskLog::getTaskId, taskId);
+        wrapper.eq(Objects.nonNull(executeStatus), SyncTaskLog::getExecuteStatus, executeStatus);
+        wrapper.eq(Objects.nonNull(triggerType), SyncTaskLog::getTriggerType, triggerType);
         wrapper.orderByDesc(SyncTaskLog::getCreateTime);
         
         Page<SyncTaskLog> result = syncTaskLogMapper.selectPage(page, wrapper);
@@ -61,7 +68,7 @@ public class SyncLogController {
      */
     @ApiOperation("查询日志详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<SyncTaskLog> getById(@PathVariable Long id) {
         SyncTaskLog log = syncTaskLogMapper.selectById(id);
         if (log == null) {
@@ -75,7 +82,7 @@ public class SyncLogController {
      */
     @ApiOperation("查询任务的最近日志")
     @GetMapping("/task/{taskId}/recent")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<SyncTaskLog>> getRecentLogs(
             @PathVariable Long taskId,
             @ApiParam("查询数量") @RequestParam(defaultValue = "10") Integer limit) {
@@ -94,7 +101,7 @@ public class SyncLogController {
      */
     @ApiOperation("查询执行中的任务日志")
     @GetMapping("/running")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<SyncTaskLog>> getRunningLogs() {
         List<SyncTaskLog> logs = syncTaskLogMapper.selectRunningLogs();
         return Result.success(logs);
@@ -105,7 +112,7 @@ public class SyncLogController {
      */
     @ApiOperation("根据批次号查询日志")
     @GetMapping("/batch/{batchNo}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<SyncTaskLog> getByBatchNo(@PathVariable String batchNo) {
         SyncTaskLog log = syncTaskLogMapper.selectByBatchNo(batchNo);
         if (log == null) {

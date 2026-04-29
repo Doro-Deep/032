@@ -396,10 +396,12 @@ CREATE TABLE `diff_report` (
 -- ============================================================
 
 -- 插入角色
+-- 注意：角色编码不带 ROLE_ 前缀，UserDetailsServiceImpl 会自动添加 ROLE_ 前缀
+-- 这样 Spring Security 的 hasRole("SUPER_ADMIN") 会正确匹配 ROLE_SUPER_ADMIN
 INSERT INTO `sys_role` (`role_name`, `role_code`, `sort_order`, `status`, `remark`) VALUES
-('超级管理员', 'ROLE_SUPER_ADMIN', 1, 1, '系统最高权限，拥有所有权限'),
-('管理员', 'ROLE_ADMIN', 2, 1, '管理权限，可以管理数据源和任务'),
-('普通用户', 'ROLE_USER', 3, 1, '普通用户，只能查看和执行分配的任务');
+('超级管理员', 'SUPER_ADMIN', 1, 1, '系统最高权限，拥有所有权限'),
+('管理员', 'ADMIN', 2, 1, '管理权限，可以管理数据源和任务'),
+('普通用户', 'USER', 3, 1, '普通用户，只能查看和执行分配的任务');
 
 -- 插入用户（密码：123456，使用BCrypt加密）
 -- 注意：这里的密码是"123456"加密后的结果

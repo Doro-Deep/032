@@ -20,10 +20,17 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 数据源管理控制器
  * 提供数据源的增删改查、连接测试等接口
+ * 
+ * 权限说明：
+ * - hasAuthority("ROLE_SUPER_ADMIN"): 超级管理员
+ * - hasAuthority("ROLE_ADMIN"): 管理员
+ * 
+ * 注意：使用 hasAuthority 而非 hasRole，避免前缀混淆问题
  * 
  * @author DataPlatform Team
  */
@@ -41,10 +48,11 @@ public class DataSourceController {
 
     /**
      * 分页查询数据源列表
+     * 修复：使用 Objects.nonNull(status) 明确检查非空
      */
     @ApiOperation("分页查询数据源列表")
     @GetMapping("/page")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Page<DataSourceConfig>> list(
             @ApiParam("页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @ApiParam("每页大小") @RequestParam(defaultValue = "10") Integer pageSize,
@@ -56,8 +64,8 @@ public class DataSourceController {
         
         LambdaQueryWrapper<DataSourceConfig> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(StrUtil.isNotBlank(sourceName), DataSourceConfig::getSourceName, sourceName);
-        wrapper.eq(sourceType != null, DataSourceConfig::getSourceType, sourceType);
-        wrapper.eq(status != null, DataSourceConfig::getStatus, status);
+        wrapper.eq(Objects.nonNull(sourceType), DataSourceConfig::getSourceType, sourceType);
+        wrapper.eq(Objects.nonNull(status), DataSourceConfig::getStatus, status);
         wrapper.orderByDesc(DataSourceConfig::getCreateTime);
         
         Page<DataSourceConfig> result = dataSourceConfigMapper.selectPage(page, wrapper);
@@ -70,7 +78,7 @@ public class DataSourceController {
      */
     @ApiOperation("查询所有启用的数据源")
     @GetMapping("/list")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<DataSourceConfig>> listAll() {
         List<DataSourceConfig> list = dataSourceConfigMapper.selectList(
                 new LambdaQueryWrapper<DataSourceConfig>()
@@ -91,7 +99,7 @@ public class DataSourceController {
      */
     @ApiOperation("查询数据源详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<DataSourceConfig> getById(@PathVariable Long id) {
         DataSourceConfig config = dataSourceConfigMapper.selectById(id);
         if (config == null) {
@@ -109,7 +117,7 @@ public class DataSourceController {
      */
     @ApiOperation("创建数据源")
     @PostMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<DataSourceConfig> create(@RequestBody DataSourceConfig config) {
         log.info("创建数据源: {}", config.getSourceName());
         
@@ -144,7 +152,7 @@ public class DataSourceController {
      */
     @ApiOperation("更新数据源")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<DataSourceConfig> update(@PathVariable Long id, @RequestBody DataSourceConfig config) {
         log.info("更新数据源: {}", id);
         
@@ -173,7 +181,7 @@ public class DataSourceController {
      */
     @ApiOperation("删除数据源")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Void> delete(@PathVariable Long id) {
         log.info("删除数据源: {}", id);
         
@@ -194,7 +202,7 @@ public class DataSourceController {
      */
     @ApiOperation("测试数据源连接")
     @PostMapping("/test/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Boolean> testConnection(@PathVariable Long id) {
         log.info("测试数据源连接: {}", id);
         
@@ -237,7 +245,7 @@ public class DataSourceController {
      */
     @ApiOperation("获取数据源表名列表")
     @GetMapping("/{id}/tables")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<String>> getTables(@PathVariable Long id) {
         log.info("获取数据源表名列表: {}", id);
         
@@ -263,7 +271,7 @@ public class DataSourceController {
      */
     @ApiOperation("获取表字段信息")
     @GetMapping("/{id}/tables/{tableName}/fields")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<Map<String, String>> getTableFields(
             @PathVariable Long id,
             @PathVariable String tableName) {
@@ -291,7 +299,7 @@ public class DataSourceController {
      */
     @ApiOperation("预览表数据")
     @PostMapping("/{id}/preview")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'ROLE_ADMIN')")
     public Result<List<Map<String, Object>>> previewData(
             @PathVariable Long id,
             @RequestBody PreviewRequest request) {

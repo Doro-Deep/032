@@ -48,6 +48,66 @@ public class DiffCompareService {
     private String exportPath;
 
     /**
+     * 删除差异报告
+     * 
+     * @param reportId 报告ID
+     */
+    public void deleteReport(Long reportId) {
+        log.info("删除差异报告: {}", reportId);
+        
+        // 1. 存在性检查
+        DiffReport report = diffReportMapper.selectById(reportId);
+        if (report == null) {
+            throw new BusinessException("报告不存在: " + reportId);
+        }
+        
+        // 2. 引用检查：检查是否有其他表引用该报告
+        // 目前没有表引用差异报告，如果后续有需要在这里添加检查
+        
+        // 3. 删除关联的导出文件（如果存在）
+        if (StrUtil.isNotBlank(report.getExportFilePath())) {
+            try {
+                File exportFile = new File(report.getExportFilePath());
+                if (exportFile.exists()) {
+                    boolean deleted = exportFile.delete();
+                    if (deleted) {
+                        log.info("已删除关联的导出文件: {}", report.getExportFilePath());
+                    } else {
+                        log.warn("删除导出文件失败: {}", report.getExportFilePath());
+                    }
+                }
+            } catch (Exception e) {
+                log.error("删除导出文件时发生异常: {}", e.getMessage());
+                // 不抛出异常，继续删除数据库记录
+            }
+        }
+        
+        // 4. 执行删除（逻辑删除，因为使用了@TableLogic）
+        diffReportMapper.deleteById(reportId);
+        
+        log.info("差异报告删除成功: {}", reportId);
+    }
+
+    /**
+     * 根据ID获取报告（包含存在性检查）
+     * 
+     * @param reportId 报告ID
+     * @return 报告实体
+     */
+    public DiffReport getReportById(Long reportId) {
+        if (reportId == null) {
+            throw new BusinessException("报告ID不能为空");
+        }
+        
+        DiffReport report = diffReportMapper.selectById(reportId);
+        if (report == null) {
+            throw new BusinessException("报告不存在: " + reportId);
+        }
+        
+        return report;
+    }
+
+    /**
      * 执行数据差异对比
      * @param request 对比请求
      * @return 对比报告
